@@ -4,11 +4,15 @@ Follow the instructions here: https://github.com/RomRider/apexcharts-card
 
 ## Today and tomorrow with forecast
 
-Enable **Include price forecasts for the next week** in the integration options. Paste this YAML into a **Manual** dashboard card and adjust the entity IDs if needed. The forecast appears in orange. Once published prices are fetched, tomorrow is shown in blue.
+In the Strømligning options, set **Resolution of prices** to **Hourly** and enable **Include price forecasts for the next week**. Paste the YAML into a **Manual** dashboard card and adjust the entity IDs if needed.
+
+Blue shows published prices, orange shows tomorrow's forecast, and amber shows the forecast from the day after tomorrow. Tomorrow's bars turn blue once the integration fetches the published prices.
+
+![Hourly electricity prices and seven days of forecast, shown with example data](https://github.com/user-attachments/assets/3b4f8b61-e864-4576-82ff-ab12ddf4f4f0)
 
 ```yaml
 type: custom:apexcharts-card
-graph_span: 49h
+graph_span: 193h
 span:
   start: day
 stacked: true
@@ -19,6 +23,8 @@ now:
   show: true
   label: Now
 apex_config:
+  chart:
+    height: 340px
   tooltip:
     shared: false
 series:
@@ -26,6 +32,8 @@ series:
     name: Published prices
     type: column
     color: "#2563eb"
+    show:
+      legend_value: false
     data_generator: |
       const today = entity.attributes.prices ?? [];
       const tomorrow = hass.states['binary_sensor.stromligning_tomorrow_available_vat'];
@@ -34,11 +42,22 @@ series:
   - entity: binary_sensor.stromligning_tomorrow_available_vat
     name: Tomorrow's forecast
     type: column
-    color: "#f59e0b"
+    color: "#f97316"
+    show:
+      legend_value: false
     data_generator: |
       const { forecast_data, prices = [] } = entity.attributes;
       if (entity.state !== 'off' || forecast_data !== true) return [];
       return prices.map(({ start, price }) => [Date.parse(start), price]);
+  - entity: sensor.stromligning_forecasts_vat
+    name: Forecast from the day after tomorrow
+    type: column
+    color: "#eab308"
+    show:
+      legend_value: false
+    data_generator: |
+      if (['unknown', 'unavailable'].includes(entity.state)) return [];
+      return (entity.attributes.prices ?? []).map(({ start, price }) => [Date.parse(start), price]);
 ```
 
 [FAQ on tomorrow's prices](FAQ)
