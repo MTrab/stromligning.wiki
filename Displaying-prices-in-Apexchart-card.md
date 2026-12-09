@@ -2,6 +2,50 @@
 It is required to have the custom apexchart card installed before this will work!
 Follow the instructions here: https://github.com/RomRider/apexcharts-card
 
+## Today and tomorrow with forecast
+
+This example uses the Nord Pool-style daily price sensor added in Strømligning v1.4.0. Enable **Add daily prices in Nord Pool format** in the integration options. Enable **Include price forecasts for the next week** to show the forecast when available.
+
+Add a **Manual** card to your dashboard and paste the YAML below. Replace both instances of `sensor.stromligning_daily_prices` with the entity ID shown under **Developer tools → States**. The forecast appears in orange. When the integration fetches a complete day of published prices, the orange bars are replaced by blue bars. If neither source is available for tomorrow, the graph only shows today.
+
+The 49-hour window fits both days when clocks go back and can leave a little extra space at the end on other days.
+
+```yaml
+type: custom:apexcharts-card
+graph_span: 49h
+span:
+  start: day
+stacked: true
+header:
+  show: true
+  title: Electricity prices (DKK/kWh)
+now:
+  show: true
+  label: Now
+apex_config:
+  tooltip:
+    shared: false
+series:
+  - entity: sensor.stromligning_daily_prices
+    name: Published prices
+    type: column
+    color: "#2563eb"
+    data_generator: |
+      const { raw_today = [], raw_tomorrow = [], tomorrow_valid } = entity.attributes;
+      const periods = tomorrow_valid === true ? raw_today.concat(raw_tomorrow) : raw_today;
+      return periods.map(({ start, value }) => [Date.parse(start), value]);
+  - entity: sensor.stromligning_daily_prices
+    name: Tomorrow's forecast
+    type: column
+    color: "#f59e0b"
+    data_generator: |
+      const { raw_tomorrow = [], tomorrow_valid, forecast_data } = entity.attributes;
+      if (tomorrow_valid === true || forecast_data !== true) return [];
+      return raw_tomorrow.map(({ start, value }) => [Date.parse(start), value]);
+```
+
+See the [FAQ](FAQ) for the price attributes and what changes when published prices become available.
+
 ## Option 1 - Static colors
 ![image](https://github.com/user-attachments/assets/f812d326-ed53-4cdb-9c5a-a5c5095a84c8)
 
